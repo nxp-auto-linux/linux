@@ -768,10 +768,17 @@ static int xpcs_phy_configure(struct phy *phy, struct phylink_link_state *state)
 	int xpcs_id;
 	int ret;
 
+	xpcs_id = lane_id_to_xpcs_id(serdes->ctrl.ss_mode, phy->id);
+
+	/* The subsystem mode does not encode the lane speed, so use the speed
+	 * configured for this lane. It defaults to 1G when the device tree
+	 * does not provide one. Mode 5 is a virtual mode (mode 2 with the
+	 * XPCS running @2G5) and implies 2G5 by definition.
+	 */
 	if (serdes->ctrl.ss_mode == SERDES_MODE_5)
 		xpcs_state.speed = SPEED_2500;
 	else
-		xpcs_state.speed = SPEED_1000;
+		xpcs_state.speed = xpcs->phys[xpcs_id]->speed;
 
 	/* Duplex is DUPLEX_FULL for speeds >= 1GB */
 	xpcs_state.duplex = DUPLEX_FULL;
@@ -779,7 +786,6 @@ static int xpcs_phy_configure(struct phy *phy, struct phylink_link_state *state)
 	if (xpcs->phys[phy->id]->an)
 		linkmode_set_bit(ETHTOOL_LINK_MODE_Autoneg_BIT, xpcs_state.advertising);
 
-	xpcs_id = lane_id_to_xpcs_id(serdes->ctrl.ss_mode, phy->id);
 	ret = xpcs->ops->config(xpcs->phys[xpcs_id], &xpcs_state);
 	if (ret) {
 		dev_err(dev, "Failed to configure XPCS\n");

@@ -170,6 +170,9 @@
 #define XPCS_AN_NAME_FMT	"xpcs%d_an"
 #define XPCS_AN_NAME_LEN	sizeof(XPCS_AN_NAME_FMT)
 
+#define XPCS_SPEED_NAME_FMT	"xpcs%d_speed"
+#define XPCS_SPEED_NAME_LEN	sizeof(XPCS_SPEED_NAME_FMT)
+
 typedef bool (*xpcs_poll_func_t)(struct s32cc_xpcs *);
 
 static const struct regmap_range xpcs_wr_ranges[] = {
@@ -1163,6 +1166,7 @@ static int xpcs_init(struct s32cc_xpcs **xpcs, struct device *dev,
 {
 	struct s32cc_xpcs *xpcsp;
 	char xpcs_an[XPCS_AN_NAME_LEN];
+	char xpcs_speed[XPCS_SPEED_NAME_LEN];
 	int ret;
 
 	if (rate != MHZ(125) && rate != MHZ(100)) {
@@ -1179,6 +1183,7 @@ static int xpcs_init(struct s32cc_xpcs **xpcs, struct device *dev,
 	xpcsp = *xpcs;
 
 	scnprintf(xpcs_an, XPCS_AN_NAME_LEN, XPCS_AN_NAME_FMT, id);
+	scnprintf(xpcs_speed, XPCS_SPEED_NAME_LEN, XPCS_SPEED_NAME_FMT, id);
 	xpcsp->base = base;
 	xpcsp->ext_clk = ext_clk;
 	xpcsp->id = id;
@@ -1191,7 +1196,15 @@ static int xpcs_init(struct s32cc_xpcs **xpcs, struct device *dev,
 		xpcsp->an = false;
 	}
 
-	dev_dbg(dev, "XPCS: %d with an: %d\n", id, xpcsp->an);
+	/* Per-lane speed, exported by U-Boot from 'hwconfig'. */
+	ret = of_property_read_u32(dev->of_node, xpcs_speed, &xpcsp->speed);
+	if (ret) {
+		dev_dbg(dev, "No xpcs%d_speed property, defaulting to 1G\n", id);
+		xpcsp->speed = SPEED_1000;
+	}
+
+	dev_dbg(dev, "XPCS: %d with an: %d speed: %d\n", id, xpcsp->an,
+		xpcsp->speed);
 
 	if (rate == MHZ(125))
 		xpcsp->mhz125 = true;

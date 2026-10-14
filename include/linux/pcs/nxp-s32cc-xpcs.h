@@ -44,6 +44,7 @@ struct s32cc_xpcs {
 	enum pcie_xpcs_mode pcie_shared;
 	enum s32cc_xpc_pll ref;
 	unsigned int an;
+	unsigned int speed;
 	unsigned char id;
 	unsigned int quirks;
 	bool ext_clk;
